@@ -1,4 +1,6 @@
-"""借阅业务默认策略配置。"""
+"""借阅与续借规则策略配置。"""
 
 DEFAULT_LOAN_DAYS = 14
 MAX_ACTIVE_LOANS = 5
+MAX_RENEWALS = 2
+RENEWAL_EXTEND_DAYS = 14

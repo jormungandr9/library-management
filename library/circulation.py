@@ -1,12 +1,12 @@
 from datetime import date, timedelta
-from typing import Dict
+from typing import Dict, List
 from .catalog import Catalog
 from .models import LoanRecord
 from . import policy
 
 
 class CirculationService:
-    """图书借阅与归还流通核心服务。"""
+    """图书借阅、归还与续借流通服务。"""
 
     def __init__(self, catalog: Catalog) -> None:
         self.catalog = catalog
@@ -14,11 +14,14 @@ class CirculationService:
         self._seq = 0
 
     def active_count_for_member(self, member_id: str) -> int:
-        return sum(
-            1
+        return len(self.list_active_loans(member_id))
+
+    def list_active_loans(self, member_id: str) -> List[LoanRecord]:
+        return [
+            loan
             for loan in self._loans.values()
             if loan.member_id == member_id and not loan.is_returned
-        )
+        ]
 
     def borrow_book(self, member_id: str, isbn: str, borrow_date: date) -> LoanRecord:
         if not member_id.strip():
@@ -41,6 +44,19 @@ class CirculationService:
             due_date=borrow_date + timedelta(days=policy.DEFAULT_LOAN_DAYS),
         )
         self._loans[loan_id] = record
+        return record
+
+    def renew_loan(self, loan_id: str, request_date: date) -> LoanRecord:
+        record = self.get_loan(loan_id)
+        if record.is_returned:
+            raise ValueError("已归还图书不可办理续借")
+        if request_date > record.due_date:
+            raise ValueError("已逾期图书不可续借，请先办理归还")
+        if record.renew_count >= policy.MAX_RENEWALS:
+            raise ValueError(f"已超过最大续借次数上限 ({policy.MAX_RENEWALS} 次)")
+
+        record.renew_count += 1
+        record.due_date = record.due_date + timedelta(days=policy.RENEWAL_EXTEND_DAYS)
         return record
 
     def return_book(self, loan_id: str, return_date: date) -> LoanRecord:

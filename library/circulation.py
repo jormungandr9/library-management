@@ -6,7 +6,7 @@ from . import policy
 
 
 class CirculationService:
-    """图书借阅与归还流通核心服务。"""
+    """图书借阅、归还与逾期结算服务。"""
 
     def __init__(self, catalog: Catalog) -> None:
         self.catalog = catalog
@@ -43,6 +43,13 @@ class CirculationService:
         self._loans[loan_id] = record
         return record
 
+    def calculate_overdue_fee(self, due_date: date, check_date: date) -> float:
+        overdue_days = (check_date - due_date).days
+        if overdue_days <= 0:
+            return 0.0
+        fee = round(overdue_days * policy.DAILY_OVERDUE_FEE, 2)
+        return min(fee, policy.MAX_OVERDUE_FEE)
+
     def return_book(self, loan_id: str, return_date: date) -> LoanRecord:
         record = self.get_loan(loan_id)
         if record.is_returned:
@@ -51,6 +58,7 @@ class CirculationService:
             raise ValueError("归还日期不能早于借出日期")
 
         record.return_date = return_date
+        record.overdue_fee = self.calculate_overdue_fee(record.due_date, return_date)
         book = self.catalog.get_book(record.isbn)
         book.available_copies += 1
         return record

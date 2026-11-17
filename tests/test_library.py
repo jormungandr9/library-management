@@ -22,7 +22,15 @@ class LibraryCoreTest(unittest.TestCase):
 
         returned = self.service.return_book(loan.loan_id, today + timedelta(days=5))
         self.assertTrue(returned.is_returned)
+        self.assertEqual(returned.overdue_fee, 0.0)
         self.assertEqual(self.catalog.get_book("978-7-115-54608-1").available_copies, 1)
+
+    def test_overdue_return_calculates_capped_fee(self) -> None:
+        today = date(2026, 11, 1)
+        loan = self.service.borrow_book("stu_01", "978-7-111-63666-3", today)
+        late_date = loan.due_date + timedelta(days=6)
+        returned = self.service.return_book(loan.loan_id, late_date)
+        self.assertEqual(returned.overdue_fee, 3.0)
 
 
 if __name__ == "__main__":

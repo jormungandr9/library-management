@@ -1,4 +1,6 @@
-"""借阅业务默认策略配置。"""
+"""借阅与逾期核算策略配置。"""
 
-DEFAULT_LOAN_DAYS = 14
+DEFAULT_LOAN_DAYS = 21
 MAX_ACTIVE_LOANS = 5
+DAILY_OVERDUE_FEE = 0.50
+MAX_OVERDUE_FEE = 30.00

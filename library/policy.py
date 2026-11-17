@@ -1,0 +1,4 @@
+"""借阅业务默认策略配置。"""
+
+DEFAULT_LOAN_DAYS = 14
+MAX_ACTIVE_LOANS = 5
